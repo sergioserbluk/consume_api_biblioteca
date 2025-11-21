@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Biblioteca Digital</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Georgia', serif;
+            line-height: 1.6;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            padding: 3rem;
+            text-align: center;
+            max-width: 600px;
+            width: 90%;
+            margin: 2rem;
+        }
+
+        .library-icon {
+            font-size: 4rem;
+            color: #667eea;
+            margin-bottom: 1rem;
+        }
+
+        h1 {
+            color: #333;
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1.2rem;
+            margin-bottom: 2rem;
+            font-style: italic;
+        }
+
+        .description {
+            color: #555;
+            font-size: 1.1rem;
+            margin-bottom: 2.5rem;
+            line-height: 1.8;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.2rem;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6);
+        }
+
+        .books-container {
+            margin-top: 2rem;
+            text-align: left;
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #ddd;
+            border-radius: 10px;
+            padding: 1rem;
+            background: #f9f9f9;
+        }
+
+        .book-item {
+            background: white;
+            margin: 0.5rem 0;
+            padding: 1rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid #667eea;
+        }
+
+        .book-title {
+            font-weight: bold;
+            color: #333;
+            font-size: 1.1rem;
+        }
+
+        .book-details {
+            color: #666;
+            margin-top: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .loading {
+            color: #667eea;
+            font-style: italic;
+        }
+
+        .error {
+            color: #e74c3c;
+            background: #ffeaea;
+            border: 1px solid #e74c3c;
+            border-radius: 5px;
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="library-icon">📚</div>
+        <h1>Biblioteca Digital</h1>
+        <p class="subtitle">Tu portal al mundo del conocimiento</p>
+        
+        <div class="description">
+            Bienvenido a nuestra biblioteca digital. Aquí podrás explorar una amplia colección de libros 
+            y recursos educativos. Descubre nuevas historias, aprende sobre diversos temas y 
+            sumérgete en el fascinante mundo de la lectura.
+        </div>
+
+        <button class="btn-primary" onclick="listarLibros()">
+            📖 Explorar Libros
+        </button>
+
+        <div id="loading" class="loading hidden">
+            Cargando libros...
+        </div>
+
+        <div id="error" class="error hidden">
+            Error al cargar los libros. Por favor, asegúrate de que la API esté ejecutándose.
+        </div>
+
+        <div id="books-container" class="books-container hidden">
+            <h3 style="margin-bottom: 1rem; color: #333;">📖 Catálogo de Libros</h3>
+            <div id="books-list"></div>
+        </div>
+    </div>
+
+    <script>
+        // URL de la API (ajustar el puerto si es necesario)
+        const API_URL = 'http://127.0.0.1:5000';
+
+        async function listarLibros() {
+            const loadingDiv = document.getElementById('loading');
+            const errorDiv = document.getElementById('error');
+            const booksContainer = document.getElementById('books-container');
+            const booksList = document.getElementById('books-list');
+
+            // Mostrar loading y ocultar otros elementos
+            loadingDiv.classList.remove('hidden');
+            errorDiv.classList.add('hidden');
+            booksContainer.classList.add('hidden');
+
+            try {
+                const response = await fetch(`${API_URL}/api/libros`);
+                
+                if (!response.ok) {
+                    throw new Error(`Error HTTP: ${response.status}`);
+                }
+
+                const libros = await response.json();
+                
+                // Ocultar loading
+                loadingDiv.classList.add('hidden');
+
+                if (libros.length === 0) {
+                    booksList.innerHTML = '<p>No se encontraron libros en la biblioteca.</p>';
+                } else {
+                    // Generar HTML para cada libro
+                    booksList.innerHTML = libros.map(libro => `
+                        <div class="book-item">
+                            <div class="book-title">${escapeHtml(libro.titulo || 'Sin título')}</div>
+                            <div class="book-details">
+                                ${libro.autor ? `<strong>Autor:</strong> ${escapeHtml(libro.autor)}<br>` : ''}
+                                ${libro.año_publicacion ? `<strong>Año:</strong> ${libro.año_publicacion}<br>` : ''}
+                                ${libro.genero ? `<strong>Género:</strong> ${escapeHtml(libro.genero)}<br>` : ''}
+                                ${libro.isbn ? `<strong>ISBN:</strong> ${libro.isbn}<br>` : ''}
+                                ${libro.descripcion ? `<strong>Descripción:</strong> ${escapeHtml(libro.descripcion)}` : ''}
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+                // Mostrar contenedor de libros
+                booksContainer.classList.remove('hidden');
+
+            } catch (error) {
+                console.error('Error al cargar libros:', error);
+                loadingDiv.classList.add('hidden');
+                errorDiv.classList.remove('hidden');
+                errorDiv.textContent = `Error al cargar los libros: ${error.message}`;
+            }
+        }
+
+        // Función para escapar HTML y prevenir XSS
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Opcional: Cargar libros automáticamente al cargar la página
+        // window.addEventListener('DOMContentLoaded', listarLibros);
+    </script>
+</body>
+</html>
